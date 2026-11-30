@@ -1,0 +1,33 @@
+import os
+import tqdm
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+dataset_path = os.environ.get('RCMD_DATASET_PATH', '../dataset')
+print('Dataset path', dataset_path)
+df_ratings = pd.read_csv(os.path.join(dataset_path, 'ratings_100k.csv'))
+df_ratings['date'] = pd.to_datetime(df_ratings.pop('timestamp'), unit='s')
+df_user = pd.read_csv(os.path.join(dataset_path, 'users_100k.csv'), index_col='user id')
+df_movie = pd.read_csv(os.path.join(dataset_path, 'movies_100k.csv'), index_col='movie id')
+df_movie['release date'] = pd.to_datetime(df_movie['release date'], format='%d-%b-%Y')
+
+def evaluate(df_eval, rcmd_func, show_progress=True):
+    """평가 데이터의 기록마다 추천 로직을 불러 Hit Ratio-5를 구합니다.
+
+    df_eval: user id / item id / date 칸이 있는 평가 데이터
+    rcmd_func: rcmd_func(user_id, date) → 영화 id 5개
+    """
+    it = df_eval[['user id', 'item id', 'date']].values
+    if show_progress:
+        it = tqdm.tqdm(it)
+    result = [item_id in rcmd_func(user_id, date)[:5] for user_id, item_id, date in it]   # 5편까지만 본다
+    return np.mean(result)   # Hit(True)의 비율
+
+movie title	release date	unknown	Action	Adventure	Animation	Children's	Comedy	Crime	Documentary	...	Fantasy	Film-Noir	Horror	Musical	Mystery	Romance	Sci-Fi	Thriller	War	Western
+movie id																					
+1	Toy Story (1995)	1995-01-01	0	0	0	1	1	1	0	0	...	0	0	0	0	0	0	0	0	0	0
+
+MovieLens 100K를 불러오고, 추천을 평가하는 루틴이야
+evaluate에게 전달하여 성능을 측정할꺼야. 13 세 이하에게는  Children's를 추천하고, 그렇지 않으면 Children's가 아닌 영화를 추천하는 가설의  함수를 작성해봐
